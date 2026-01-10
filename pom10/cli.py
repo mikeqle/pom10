@@ -50,10 +50,21 @@ def parse_args(args: list[str] | None = None) -> argparse.Namespace:
         help="Disable sound on completion.",
     )
 
+    parser.add_argument(
+        "-s",
+        "--stats",
+        type=str,
+        nargs="?",
+        const="today",
+        choices=["today", "yesterday", "week", "all"],
+        metavar="<period>",
+        help="Show session stats. Options: today, yesterday, week, all. Default: today.",
+    )
+
     parsed = parser.parse_args(args)
 
-    # Validate time > 0
-    if parsed.time <= 0:
+    # Validate time > 0 (only if not showing stats)
+    if parsed.stats is None and parsed.time <= 0:
         parser.error("Time must be greater than 0.")
 
     return parsed
@@ -62,8 +73,21 @@ def parse_args(args: list[str] | None = None) -> argparse.Namespace:
 def main():
     """Main entry point for the CLI."""
     from pom10.app import run_app
+    from pom10.stats import print_stats, TimeFilter
 
     args = parse_args()
+
+    # If stats flag is set, show stats and exit
+    if args.stats is not None:
+        filter_map = {
+            "today": TimeFilter.TODAY,
+            "yesterday": TimeFilter.YESTERDAY,
+            "week": TimeFilter.LAST_7_DAYS,
+            "all": TimeFilter.ALL_TIME,
+        }
+        print_stats(args.csv, filter_map[args.stats])
+        sys.exit(0)
+
     exit_code = run_app(args)
     sys.exit(exit_code)
 

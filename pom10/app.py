@@ -95,7 +95,10 @@ def display_timer(timer: PomodoroTimer, is_overtime: bool = False) -> None:
         prefix = ""
 
     task_info = f" [{timer.task_name}]" if timer.task_name else ""
-    sys.stdout.write(f"\r{status}: {prefix}{time_str}{task_info} (press 'e' to end)")
+    if is_overtime:
+        sys.stdout.write(f"\r{status}: {prefix}{time_str}{task_info} (press 'e' to end)")
+    else:
+        sys.stdout.write(f"\r{status}: {prefix}{time_str}{task_info} ('c'=complete, 'e'=interrupt)")
     sys.stdout.flush()
 
 
@@ -121,7 +124,7 @@ def run_pomodoro_phase(timer: PomodoroTimer, keyboard: KeyboardHandler) -> bool:
         keyboard: Keyboard handler for input.
 
     Returns:
-        True if completed, False if interrupted.
+        True if timer reached zero (go to overtime), False otherwise.
     """
     start_time = time.monotonic()
 
@@ -131,7 +134,11 @@ def run_pomodoro_phase(timer: PomodoroTimer, keyboard: KeyboardHandler) -> bool:
         display_timer(timer, is_overtime=False)
 
         key = keyboard.get_key(timeout=0.1)
-        if key == "e":
+        if key == "c":
+            # Complete early - no reason needed
+            timer.complete_early()
+            return False
+        elif key == "e":
             # Restore terminal for input
             keyboard.__exit__()
             reason = prompt_interrupt_reason()

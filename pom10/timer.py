@@ -11,7 +11,8 @@ class TimerState(Enum):
     IDLE = auto()
     POMODORO_RUNNING = auto()
     OVERTIME_RUNNING = auto()
-    GRACEFUL_END_EARLY = auto()
+    GRACEFUL_END_EARLY = auto()  # Interrupted with reason
+    GRACEFUL_COMPLETE_EARLY = auto()  # Completed early (no reason needed)
     GRACEFUL_END_DONE = auto()
     UNGRACEFUL_END = auto()
 
@@ -75,8 +76,8 @@ class PomodoroTimer:
 
     @property
     def elapsed_seconds(self) -> int:
-        """Get elapsed seconds."""
-        return self._elapsed_seconds
+        """Get total elapsed seconds (pomodoro + overtime)."""
+        return self._elapsed_seconds + self._overtime_seconds
 
     @property
     def remaining_seconds(self) -> int:
@@ -105,6 +106,7 @@ class PomodoroTimer:
         """Check if this session should be logged to CSV."""
         return self._state in (
             TimerState.GRACEFUL_END_EARLY,
+            TimerState.GRACEFUL_COMPLETE_EARLY,
             TimerState.GRACEFUL_END_DONE,
         )
 
@@ -112,10 +114,10 @@ class PomodoroTimer:
     def pomodoro_seconds(self) -> int:
         """Get pomodoro seconds for logging.
 
-        If interrupted: equals elapsed seconds.
-        If completed: capped at planned duration.
+        If interrupted or completed early: equals elapsed seconds.
+        If completed normally: capped at planned duration.
         """
-        if self._state == TimerState.GRACEFUL_END_EARLY:
+        if self._state in (TimerState.GRACEFUL_END_EARLY, TimerState.GRACEFUL_COMPLETE_EARLY):
             return self._elapsed_seconds
         return self._duration_seconds
 
@@ -165,6 +167,13 @@ class PomodoroTimer:
         self._interrupt_reason = reason
         self._ended_at = datetime.now()
         self._state = TimerState.GRACEFUL_END_EARLY
+
+    def complete_early(self) -> None:
+        """Complete the pomodoro early (no reason needed, status=completed)."""
+        if self._state != TimerState.POMODORO_RUNNING:
+            raise RuntimeError("Can only complete early from POMODORO_RUNNING state")
+        self._ended_at = datetime.now()
+        self._state = TimerState.GRACEFUL_COMPLETE_EARLY
 
     def end_gracefully(self) -> None:
         """End the session gracefully."""

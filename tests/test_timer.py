@@ -14,6 +14,7 @@ class TestTimerState:
         assert TimerState.POMODORO_RUNNING is not None
         assert TimerState.OVERTIME_RUNNING is not None
         assert TimerState.GRACEFUL_END_EARLY is not None
+        assert TimerState.GRACEFUL_COMPLETE_EARLY is not None
         assert TimerState.GRACEFUL_END_DONE is not None
         assert TimerState.UNGRACEFUL_END is not None
 
@@ -177,3 +178,46 @@ class TestPomodoroTimer:
         timer._elapsed_seconds = 120  # Simulate 2 minutes elapsed
         timer.interrupt("meeting")
         assert timer.pomodoro_seconds == 120
+
+    def test_complete_early_transitions_to_complete_early_state(self):
+        """Completing early should transition to GRACEFUL_COMPLETE_EARLY."""
+        timer = PomodoroTimer(duration_minutes=10)
+        timer.start()
+        timer.complete_early()
+        assert timer.state == TimerState.GRACEFUL_COMPLETE_EARLY
+
+    def test_complete_early_status_is_completed(self):
+        """Status should be 'completed' when completed early."""
+        timer = PomodoroTimer(duration_minutes=10)
+        timer.start()
+        timer.complete_early()
+        assert timer.status == "completed"
+
+    def test_complete_early_should_log(self):
+        """should_log should be True for early completion."""
+        timer = PomodoroTimer(duration_minutes=10)
+        timer.start()
+        timer.complete_early()
+        assert timer.should_log is True
+
+    def test_complete_early_sets_ended_at(self):
+        """ended_at should be set on early completion."""
+        timer = PomodoroTimer(duration_minutes=10)
+        timer.start()
+        timer.complete_early()
+        assert timer.ended_at is not None
+
+    def test_complete_early_pomodoro_seconds_equals_elapsed(self):
+        """pomodoro_seconds should equal elapsed when completed early."""
+        timer = PomodoroTimer(duration_minutes=10)
+        timer.start()
+        timer._elapsed_seconds = 300  # Simulate 5 minutes elapsed
+        timer.complete_early()
+        assert timer.pomodoro_seconds == 300
+
+    def test_complete_early_no_interrupt_reason(self):
+        """interrupt_reason should be empty for early completion."""
+        timer = PomodoroTimer(duration_minutes=10)
+        timer.start()
+        timer.complete_early()
+        assert timer.interrupt_reason == ""

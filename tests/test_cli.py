@@ -79,3 +79,38 @@ class TestParseArgs:
         assert args.name == "test task"
         assert args.csv == "/tmp/log.csv"
         assert args.no_sound is True
+
+    def test_stats_flag_default_today(self):
+        """Should default to 'today' when -s is used without value."""
+        args = parse_args(["-s"])
+        assert args.stats == "today"
+
+    def test_stats_flag_today(self):
+        """Should accept 'today' as stats value."""
+        args = parse_args(["--stats", "today"])
+        assert args.stats == "today"
+
+    def test_stats_flag_yesterday(self):
+        """Should accept 'yesterday' as stats value."""
+        args = parse_args(["--stats", "yesterday"])
+        assert args.stats == "yesterday"
+
+    def test_stats_flag_week(self):
+        """Should accept 'week' as stats value."""
+        args = parse_args(["--stats", "week"])
+        assert args.stats == "week"
+
+    def test_stats_flag_all(self):
+        """Should accept 'all' as stats value."""
+        args = parse_args(["--stats", "all"])
+        assert args.stats == "all"
+
+    def test_stats_flag_invalid(self):
+        """Should reject invalid stats values."""
+        with pytest.raises(SystemExit):
+            parse_args(["--stats", "invalid"])
+
+    def test_stats_none_by_default(self):
+        """Stats should be None by default."""
+        args = parse_args([])
+        assert args.stats is None

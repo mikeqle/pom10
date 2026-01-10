@@ -33,6 +33,12 @@ uv run pom10 --no-sound
 
 # Custom CSV log path
 uv run pom10 --csv ~/my_pomodoro_log.csv
+
+# View session stats
+uv run pom10 -s           # Today's sessions
+uv run pom10 -s yesterday # Yesterday's sessions
+uv run pom10 -s week      # Last 7 days
+uv run pom10 -s all       # All time
 ```
 
 ## Global Installation (Optional)
@@ -66,6 +72,29 @@ pom10 -n "my task"
 | `-n, --name <string>` | Task name, stored in CSV |
 | `--csv <path>` | CSV log file path (default: ./pom10_log.csv) |
 | `--no-sound` | Disable completion sound |
+| `-s, --stats [period]` | Show session stats: today, yesterday, week, all (default: today) |
+
+## Viewing Stats
+
+Use `-s` or `--stats` to view a summary of your sessions:
+
+```
+═══ Pom10 Sessions: All Time ═══
+
+Task                           Duration     Status       Note
+───────────────────────────────────────────────────────────────────────────
+morning focus                  10m 0s       completed
+deep work                      25m 0s       completed
+afternoon task                 5m 0s        interrupted  phone call
+
+───────────────────────────────────────────────────────────────────────────
+
+Summary:
+  Sessions:    3 (2 completed, 1 interrupted)
+  Focus time:  40m 0s
+  Overtime:    5m 30s
+  Avg session: 13m 20s
+```
 
 ## How It Works
 
@@ -78,7 +107,8 @@ pom10 -n "my task"
 
 | Key | During Countdown | During Overtime |
 |-----|------------------|-----------------|
-| `e` | End early (prompts for reason) | End session gracefully |
+| `c` | Complete early (status=completed) | - |
+| `e` | Interrupt (prompts for reason) | End session gracefully |
 | `q` | - | End session gracefully |
 | `Ctrl+C` | Exit without logging | Exit without logging |
 
