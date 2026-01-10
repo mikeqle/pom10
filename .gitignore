@@ -8,3 +8,10 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Generated files
+pom10_log.csv
+*.csv
+
+# IDE/Editor
+.claude/

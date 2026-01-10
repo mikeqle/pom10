@@ -1,7 +1,21 @@
 [project]
-name = "ten-min"
+name = "pom10"
 version = "0.1.0"
-description = "Add your description here"
+description = "A 10-minute Pomodoro CLI timer with sound and CSV logging"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = []
+
+[project.scripts]
+pom10 = "pom10.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[dependency-groups]
+dev = ["pytest>=8.0"]

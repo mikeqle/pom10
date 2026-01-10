@@ -1,0 +1,72 @@
+"""CLI argument parsing for pom10."""
+
+import argparse
+import sys
+
+
+def parse_args(args: list[str] | None = None) -> argparse.Namespace:
+    """Parse command line arguments.
+
+    Args:
+        args: List of arguments to parse. If None, uses sys.argv[1:].
+
+    Returns:
+        Parsed arguments namespace.
+    """
+    parser = argparse.ArgumentParser(
+        prog="pom10",
+        description="A 10-minute Pomodoro CLI timer with sound and CSV logging.",
+    )
+
+    parser.add_argument(
+        "-t",
+        "--time",
+        type=float,
+        default=10,
+        metavar="<minutes>",
+        help="Custom pomodoro length in minutes. Default: 10.",
+    )
+
+    parser.add_argument(
+        "-n",
+        "--name",
+        type=str,
+        default="",
+        metavar="<string>",
+        help="Task name, stored in CSV.",
+    )
+
+    parser.add_argument(
+        "--csv",
+        type=str,
+        default="./pom10_log.csv",
+        metavar="<path>",
+        help="CSV log file path. Default: ./pom10_log.csv",
+    )
+
+    parser.add_argument(
+        "--no-sound",
+        action="store_true",
+        help="Disable sound on completion.",
+    )
+
+    parsed = parser.parse_args(args)
+
+    # Validate time > 0
+    if parsed.time <= 0:
+        parser.error("Time must be greater than 0.")
+
+    return parsed
+
+
+def main():
+    """Main entry point for the CLI."""
+    from pom10.app import run_app
+
+    args = parse_args()
+    exit_code = run_app(args)
+    sys.exit(exit_code)
+
+
+if __name__ == "__main__":
+    main()
