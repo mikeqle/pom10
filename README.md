@@ -70,7 +70,7 @@ pom10 -n "my task"
 |--------|-------------|
 | `-t, --time <minutes>` | Custom pomodoro length in minutes (default: 10) |
 | `-n, --name <string>` | Task name, stored in CSV |
-| `--csv <path>` | CSV log file path (default: ./pom10_log.csv) |
+| `--csv <path>` | CSV log file path (default: ~/.pom10_log.csv) |
 | `--no-sound` | Disable completion sound |
 | `-s, --stats [period]` | Show session stats: today, yesterday, week, all (default: today) |
 

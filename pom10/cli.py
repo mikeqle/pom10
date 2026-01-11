@@ -2,6 +2,10 @@
 
 import argparse
 import sys
+from pathlib import Path
+
+# Default CSV path in user's home directory
+DEFAULT_CSV_PATH = str(Path.home() / ".pom10_log.csv")
 
 
 def parse_args(args: list[str] | None = None) -> argparse.Namespace:
@@ -39,9 +43,9 @@ def parse_args(args: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--csv",
         type=str,
-        default="./pom10_log.csv",
+        default=DEFAULT_CSV_PATH,
         metavar="<path>",
-        help="CSV log file path. Default: ./pom10_log.csv",
+        help=f"CSV log file path. Default: {DEFAULT_CSV_PATH}",
     )
 
     parser.add_argument(

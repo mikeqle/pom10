@@ -1,7 +1,8 @@
 """Tests for CLI argument parsing."""
 
 import pytest
-from pom10.cli import parse_args
+from pathlib import Path
+from pom10.cli import parse_args, DEFAULT_CSV_PATH
 
 
 class TestParseArgs:
@@ -53,9 +54,10 @@ class TestParseArgs:
         assert args.name == ""
 
     def test_csv_path_default(self):
-        """Default CSV path should be ./pom10_log.csv."""
+        """Default CSV path should be in home directory."""
         args = parse_args([])
-        assert args.csv == "./pom10_log.csv"
+        assert args.csv == DEFAULT_CSV_PATH
+        assert args.csv == str(Path.home() / ".pom10_log.csv")
 
     def test_csv_path_custom(self):
         """Should accept custom CSV path."""
