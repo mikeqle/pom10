@@ -72,8 +72,56 @@ def format_time(seconds: int) -> str:
 
 def clear_line() -> None:
     """Clear the current line."""
-    sys.stdout.write("\r\033[K")
+    # Use carriage return and spaces to overwrite, avoiding ANSI codes
+    sys.stdout.write("\r" + " " * 80 + "\r")
     sys.stdout.flush()
+
+
+def truncate_task_name(task_name: str, max_len: int = 25) -> str:
+    """Truncate task name to fit display width.
+
+    Args:
+        task_name: The task name to truncate.
+        max_len: Maximum length (default 25).
+
+    Returns:
+        Truncated task name with '...' if needed.
+    """
+    if not task_name:
+        return ""
+    if len(task_name) <= max_len:
+        return task_name
+    return task_name[:max_len - 3] + "..."
+
+
+def build_timer_line(
+    time_str: str,
+    task_name: str,
+    is_overtime: bool = False,
+) -> str:
+    """Build the timer display line.
+
+    Args:
+        time_str: Formatted time string (MM:SS).
+        task_name: Task name (will be truncated if too long).
+        is_overtime: Whether in overtime mode.
+
+    Returns:
+        Display line (guaranteed <= 79 chars).
+    """
+    if is_overtime:
+        status = "OVERTIME"
+        prefix = "+"
+        suffix = "(press 'e' to end)"
+    else:
+        status = "FOCUS"
+        prefix = ""
+        suffix = "('c'=complete, 'e'=interrupt)"
+
+    truncated_name = truncate_task_name(task_name)
+    task_info = f" [{truncated_name}]" if truncated_name else ""
+
+    return f"{status}: {prefix}{time_str}{task_info} {suffix}"
 
 
 def display_timer(timer: PomodoroTimer, is_overtime: bool = False) -> None:
@@ -83,22 +131,15 @@ def display_timer(timer: PomodoroTimer, is_overtime: bool = False) -> None:
         timer: The timer to display.
         is_overtime: Whether we're in overtime mode.
     """
-    clear_line()
-
     if is_overtime:
         time_str = format_time(timer.overtime_seconds)
-        status = "OVERTIME"
-        prefix = "+"
     else:
         time_str = format_time(timer.remaining_seconds)
-        status = "FOCUS"
-        prefix = ""
 
-    task_info = f" [{timer.task_name}]" if timer.task_name else ""
-    if is_overtime:
-        sys.stdout.write(f"\r{status}: {prefix}{time_str}{task_info} (press 'e' to end)")
-    else:
-        sys.stdout.write(f"\r{status}: {prefix}{time_str}{task_info} ('c'=complete, 'e'=interrupt)")
+    line = build_timer_line(time_str, timer.task_name, is_overtime)
+
+    # Pad to 79 chars to overwrite previous content, stay under typical terminal width
+    sys.stdout.write(f"\r{line:<79}")
     sys.stdout.flush()
 
 
@@ -151,20 +192,34 @@ def run_pomodoro_phase(timer: PomodoroTimer, keyboard: KeyboardHandler) -> bool:
     return True
 
 
-def run_overtime_phase(timer: PomodoroTimer, keyboard: KeyboardHandler) -> None:
+OVERTIME_REMINDER_INTERVAL = 15 * 60  # 15 minutes in seconds
+
+
+def run_overtime_phase(
+    timer: PomodoroTimer,
+    keyboard: KeyboardHandler,
+    no_sound: bool = False,
+) -> None:
     """Run the overtime counting phase.
 
     Args:
         timer: The timer object.
         keyboard: Keyboard handler for input.
+        no_sound: Whether to disable sound reminders.
     """
     timer.complete_pomodoro()
     start_time = time.monotonic()
+    last_reminder_at = 0  # Track when we last played reminder sound
 
     while True:
         overtime = int(time.monotonic() - start_time)
         timer.tick_overtime(overtime)
         display_timer(timer, is_overtime=True)
+
+        # Play reminder sound every 15 minutes
+        if overtime > 0 and overtime // OVERTIME_REMINDER_INTERVAL > last_reminder_at // OVERTIME_REMINDER_INTERVAL:
+            last_reminder_at = overtime
+            play_sound(disabled=no_sound)
 
         key = keyboard.get_key(timeout=0.1)
         if key in ("e", "q"):
@@ -227,7 +282,7 @@ def run_app(args: argparse.Namespace) -> int:
                 # Re-enter raw mode for overtime
                 with KeyboardHandler() as keyboard2:
                     # Phase 2: Overtime
-                    run_overtime_phase(timer, keyboard2)
+                    run_overtime_phase(timer, keyboard2, no_sound=args.no_sound)
 
         # Log the session
         clear_line()

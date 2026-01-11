@@ -1,7 +1,7 @@
 """Tests for the main application."""
 
 import pytest
-from pom10.app import format_time
+from pom10.app import format_time, truncate_task_name, build_timer_line
 
 
 class TestFormatTime:
@@ -30,3 +30,94 @@ class TestFormatTime:
     def test_handles_negative_values(self):
         """Should handle negative values using absolute value."""
         assert format_time(-60) == "01:00"
+
+
+class TestTruncateTaskName:
+    """Tests for truncate_task_name function."""
+
+    def test_empty_string(self):
+        """Should return empty string for empty input."""
+        assert truncate_task_name("") == ""
+
+    def test_short_name_unchanged(self):
+        """Should not truncate short names."""
+        assert truncate_task_name("test") == "test"
+
+    def test_exact_max_length(self):
+        """Should not truncate name exactly at max length."""
+        name = "a" * 25
+        assert truncate_task_name(name) == name
+
+    def test_truncates_long_name(self):
+        """Should truncate long names with ellipsis."""
+        name = "create a new dashboard api mobile app"
+        result = truncate_task_name(name)
+        assert len(result) == 25
+        assert result.endswith("...")
+
+    def test_truncates_to_custom_length(self):
+        """Should respect custom max length."""
+        name = "this is a long task name"
+        result = truncate_task_name(name, max_len=10)
+        assert len(result) == 10
+        assert result.endswith("...")
+        assert result == "this is..."
+
+    def test_preserves_content_before_ellipsis(self):
+        """Should preserve as much content as possible."""
+        name = "abcdefghijklmnopqrstuvwxyz1234567890"
+        result = truncate_task_name(name, max_len=25)
+        assert result == "abcdefghijklmnopqrstuv..."
+
+
+class TestBuildTimerLine:
+    """Tests for build_timer_line function."""
+
+    def test_focus_mode_no_task(self):
+        """Should build focus line without task."""
+        line = build_timer_line("10:00", "", is_overtime=False)
+        assert "FOCUS:" in line
+        assert "10:00" in line
+        assert "('c'=complete, 'e'=interrupt)" in line
+        assert "[" not in line
+
+    def test_focus_mode_with_task(self):
+        """Should build focus line with task."""
+        line = build_timer_line("10:00", "my task", is_overtime=False)
+        assert "FOCUS:" in line
+        assert "[my task]" in line
+
+    def test_overtime_mode(self):
+        """Should build overtime line."""
+        line = build_timer_line("05:30", "my task", is_overtime=True)
+        assert "OVERTIME:" in line
+        assert "+05:30" in line
+        assert "(press 'e' to end)" in line
+
+    def test_long_task_name_truncated(self):
+        """Should truncate long task names."""
+        long_name = "create a new dashboard api mobile app"
+        line = build_timer_line("10:00", long_name, is_overtime=False)
+        assert "..." in line
+        assert long_name not in line
+
+    def test_line_never_exceeds_79_chars(self):
+        """Line should never exceed 79 characters."""
+        # Test with very long task name
+        long_name = "a" * 100
+        line = build_timer_line("10:00", long_name, is_overtime=False)
+        assert len(line) <= 79
+
+        # Test with empty task
+        line = build_timer_line("10:00", "", is_overtime=False)
+        assert len(line) <= 79
+
+        # Test overtime with long name
+        line = build_timer_line("99:59", long_name, is_overtime=True)
+        assert len(line) <= 79
+
+    def test_focus_line_max_length_with_max_task(self):
+        """Focus line with 25-char task should be under 79 chars."""
+        task = "a" * 25  # Max allowed task length
+        line = build_timer_line("10:00", task, is_overtime=False)
+        assert len(line) <= 79
