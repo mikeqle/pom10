@@ -45,14 +45,14 @@ class TestTruncateTaskName:
 
     def test_exact_max_length(self):
         """Should not truncate name exactly at max length."""
-        name = "a" * 25
+        name = "a" * 20
         assert truncate_task_name(name) == name
 
     def test_truncates_long_name(self):
         """Should truncate long names with ellipsis."""
         name = "create a new dashboard api mobile app"
         result = truncate_task_name(name)
-        assert len(result) == 25
+        assert len(result) == 20
         assert result.endswith("...")
 
     def test_truncates_to_custom_length(self):
@@ -66,8 +66,8 @@ class TestTruncateTaskName:
     def test_preserves_content_before_ellipsis(self):
         """Should preserve as much content as possible."""
         name = "abcdefghijklmnopqrstuvwxyz1234567890"
-        result = truncate_task_name(name, max_len=25)
-        assert result == "abcdefghijklmnopqrstuv..."
+        result = truncate_task_name(name, max_len=20)
+        assert result == "abcdefghijklmnopq..."
 
 
 class TestBuildTimerLine:
@@ -78,7 +78,8 @@ class TestBuildTimerLine:
         line = build_timer_line("10:00", "", is_overtime=False)
         assert "FOCUS:" in line
         assert "10:00" in line
-        assert "('c'=complete, 'e'=interrupt)" in line
+        assert "'c'=complete" in line
+        assert "'e'=interrupt" in line
         assert "[" not in line
 
     def test_focus_mode_with_task(self):
@@ -117,7 +118,26 @@ class TestBuildTimerLine:
         assert len(line) <= 79
 
     def test_focus_line_max_length_with_max_task(self):
-        """Focus line with 25-char task should be under 79 chars."""
-        task = "a" * 25  # Max allowed task length
+        """Focus line with 20-char task should be under 79 chars."""
+        task = "a" * 20  # Max allowed task length
         line = build_timer_line("10:00", task, is_overtime=False)
+        assert len(line) <= 79
+
+    def test_paused_mode(self):
+        """Should build paused line."""
+        line = build_timer_line("05:30", "my task", is_paused=True)
+        assert "PAUSED:" in line
+        assert "05:30" in line
+        assert "[my task]" in line
+        assert "('p'=resume" in line
+
+    def test_paused_mode_no_plus_prefix(self):
+        """Paused line should not have + prefix."""
+        line = build_timer_line("05:30", "my task", is_paused=True)
+        assert "+05:30" not in line
+
+    def test_paused_line_under_79_chars(self):
+        """Paused line should be under 79 characters."""
+        task = "a" * 20
+        line = build_timer_line("10:00", task, is_paused=True)
         assert len(line) <= 79

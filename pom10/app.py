@@ -77,12 +77,12 @@ def clear_line() -> None:
     sys.stdout.flush()
 
 
-def truncate_task_name(task_name: str, max_len: int = 25) -> str:
+def truncate_task_name(task_name: str, max_len: int = 20) -> str:
     """Truncate task name to fit display width.
 
     Args:
         task_name: The task name to truncate.
-        max_len: Maximum length (default 25).
+        max_len: Maximum length (default 20).
 
     Returns:
         Truncated task name with '...' if needed.
@@ -98,6 +98,7 @@ def build_timer_line(
     time_str: str,
     task_name: str,
     is_overtime: bool = False,
+    is_paused: bool = False,
 ) -> str:
     """Build the timer display line.
 
@@ -105,18 +106,23 @@ def build_timer_line(
         time_str: Formatted time string (MM:SS).
         task_name: Task name (will be truncated if too long).
         is_overtime: Whether in overtime mode.
+        is_paused: Whether the timer is paused.
 
     Returns:
         Display line (guaranteed <= 79 chars).
     """
-    if is_overtime:
+    if is_paused:
+        status = "PAUSED"
+        prefix = ""
+        suffix = "('p'=resume, 'c'=complete, 'e'=interrupt)"
+    elif is_overtime:
         status = "OVERTIME"
         prefix = "+"
         suffix = "(press 'e' to end)"
     else:
         status = "FOCUS"
         prefix = ""
-        suffix = "('c'=complete, 'e'=interrupt)"
+        suffix = "('p'=pause, 'c'=complete, 'e'=interrupt)"
 
     truncated_name = truncate_task_name(task_name)
     task_info = f" [{truncated_name}]" if truncated_name else ""
@@ -124,19 +130,24 @@ def build_timer_line(
     return f"{status}: {prefix}{time_str}{task_info} {suffix}"
 
 
-def display_timer(timer: PomodoroTimer, is_overtime: bool = False) -> None:
+def display_timer(
+    timer: PomodoroTimer,
+    is_overtime: bool = False,
+    is_paused: bool = False,
+) -> None:
     """Display the timer on the current line.
 
     Args:
         timer: The timer to display.
         is_overtime: Whether we're in overtime mode.
+        is_paused: Whether the timer is paused.
     """
     if is_overtime:
         time_str = format_time(timer.overtime_seconds)
     else:
         time_str = format_time(timer.remaining_seconds)
 
-    line = build_timer_line(time_str, timer.task_name, is_overtime)
+    line = build_timer_line(time_str, timer.task_name, is_overtime, is_paused)
 
     # Pad to 79 chars to overwrite previous content, stay under typical terminal width
     sys.stdout.write(f"\r{line:<79}")
@@ -168,14 +179,33 @@ def run_pomodoro_phase(timer: PomodoroTimer, keyboard: KeyboardHandler) -> bool:
         True if timer reached zero (go to overtime), False otherwise.
     """
     start_time = time.monotonic()
+    is_paused = False
+    total_paused_time = 0.0
+    pause_start_time = 0.0
 
     while timer.remaining_seconds > 0:
-        elapsed = int(time.monotonic() - start_time)
-        timer.tick(elapsed)
-        display_timer(timer, is_overtime=False)
+        current_time = time.monotonic()
+
+        if is_paused:
+            # While paused, don't update elapsed time
+            display_timer(timer, is_overtime=False, is_paused=True)
+        else:
+            # Calculate elapsed excluding paused time
+            elapsed = int(current_time - start_time - total_paused_time)
+            timer.tick(elapsed)
+            display_timer(timer, is_overtime=False, is_paused=False)
 
         key = keyboard.get_key(timeout=0.1)
-        if key == "c":
+        if key == "p":
+            if is_paused:
+                # Resume - add paused duration to total
+                total_paused_time += current_time - pause_start_time
+                is_paused = False
+            else:
+                # Pause - record when we paused
+                pause_start_time = current_time
+                is_paused = True
+        elif key == "c":
             # Complete early - no reason needed
             timer.complete_early()
             return False
