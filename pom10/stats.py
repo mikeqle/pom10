@@ -189,6 +189,8 @@ def format_report(sessions: list[dict], time_filter: TimeFilter) -> str:
     lines.append(f"  Sessions:    {stats['total_sessions']} ({stats['completed']} completed, {stats['interrupted']} interrupted)")
     lines.append(f"  Focus time:  {format_duration(stats['total_focus_seconds'])}")
     lines.append(f"  Overtime:    {format_duration(stats['total_overtime_seconds'])}")
+    total_time = stats['total_focus_seconds'] + stats['total_overtime_seconds']
+    lines.append(f"  Total time:  {format_duration(total_time)}")
     lines.append(f"  Avg session: {format_duration(stats['avg_focus_seconds'])}")
     lines.append("")
 
