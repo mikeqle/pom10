@@ -94,6 +94,31 @@ def truncate_task_name(task_name: str, max_len: int = 20) -> str:
     return task_name[:max_len - 3] + "..."
 
 
+# Timer display modes: (status, prefix, suffix)
+TIMER_MODES = {
+    "paused": ("PAUSED", "", "('p'=resume, 'c'=complete, 'e'=interrupt)"),
+    "overtime": ("OVERTIME", "+", "(press 'e' to end)"),
+    "focus": ("FOCUS", "", "('p'=pause, 'c'=complete, 'e'=interrupt)"),
+}
+
+
+def get_timer_mode(is_overtime: bool, is_paused: bool) -> str:
+    """Determine the timer display mode.
+
+    Args:
+        is_overtime: Whether in overtime mode.
+        is_paused: Whether the timer is paused.
+
+    Returns:
+        Mode key: 'paused', 'overtime', or 'focus'.
+    """
+    if is_paused:
+        return "paused"
+    if is_overtime:
+        return "overtime"
+    return "focus"
+
+
 def build_timer_line(
     time_str: str,
     task_name: str,
@@ -111,18 +136,8 @@ def build_timer_line(
     Returns:
         Display line (guaranteed <= 79 chars).
     """
-    if is_paused:
-        status = "PAUSED"
-        prefix = ""
-        suffix = "('p'=resume, 'c'=complete, 'e'=interrupt)"
-    elif is_overtime:
-        status = "OVERTIME"
-        prefix = "+"
-        suffix = "(press 'e' to end)"
-    else:
-        status = "FOCUS"
-        prefix = ""
-        suffix = "('p'=pause, 'c'=complete, 'e'=interrupt)"
+    mode = get_timer_mode(is_overtime, is_paused)
+    status, prefix, suffix = TIMER_MODES[mode]
 
     truncated_name = truncate_task_name(task_name)
     task_info = f" [{truncated_name}]" if truncated_name else ""

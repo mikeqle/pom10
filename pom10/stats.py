@@ -46,6 +46,30 @@ def load_sessions(csv_path: str) -> list[dict]:
     return sessions
 
 
+def get_date_range(time_filter: TimeFilter) -> tuple[datetime, datetime] | None:
+    """Get the date range for a time filter.
+
+    Args:
+        time_filter: Time filter to apply.
+
+    Returns:
+        Tuple of (start_date, end_date) or None for ALL_TIME.
+    """
+    if time_filter == TimeFilter.ALL_TIME:
+        return None
+
+    now = datetime.now()
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    tomorrow = today_start + timedelta(days=1)
+
+    ranges = {
+        TimeFilter.TODAY: (today_start, tomorrow),
+        TimeFilter.YESTERDAY: (today_start - timedelta(days=1), today_start),
+        TimeFilter.LAST_7_DAYS: (today_start - timedelta(days=6), tomorrow),
+    }
+    return ranges.get(time_filter)
+
+
 def filter_sessions(sessions: list[dict], time_filter: TimeFilter) -> list[dict]:
     """Filter sessions by time period.
 
@@ -56,28 +80,12 @@ def filter_sessions(sessions: list[dict], time_filter: TimeFilter) -> list[dict]
     Returns:
         Filtered list of sessions.
     """
-    if time_filter == TimeFilter.ALL_TIME:
+    date_range = get_date_range(time_filter)
+    if date_range is None:
         return sessions
 
-    now = datetime.now()
-    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
-
-    if time_filter == TimeFilter.TODAY:
-        start_date = today_start
-        end_date = today_start + timedelta(days=1)
-    elif time_filter == TimeFilter.YESTERDAY:
-        start_date = today_start - timedelta(days=1)
-        end_date = today_start
-    elif time_filter == TimeFilter.LAST_7_DAYS:
-        start_date = today_start - timedelta(days=6)
-        end_date = today_start + timedelta(days=1)
-    else:
-        return sessions
-
-    return [
-        s for s in sessions
-        if start_date <= s["started_at"] < end_date
-    ]
+    start_date, end_date = date_range
+    return [s for s in sessions if start_date <= s["started_at"] < end_date]
 
 
 def format_duration(seconds: int) -> str:
@@ -98,8 +106,7 @@ def format_duration(seconds: int) -> str:
 
     if hours > 0:
         return f"{hours}h {minutes}m"
-    else:
-        return f"{minutes}m {secs}s"
+    return f"{minutes}m {secs}s"
 
 
 def calculate_stats(sessions: list[dict]) -> dict:

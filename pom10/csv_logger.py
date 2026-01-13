@@ -1,7 +1,6 @@
 """CSV logging for pom10 sessions."""
 
 import csv
-import os
 from pathlib import Path
 from typing import Protocol
 
@@ -53,14 +52,8 @@ class CSVLogger:
             True if the file was newly created, False if it existed.
         """
         path = Path(self._csv_path)
-
-        # Create parent directories if needed
         path.parent.mkdir(parents=True, exist_ok=True)
-
-        # Check if file exists
-        if not path.exists():
-            return True
-        return False
+        return not path.exists()
 
     def log_session(self, timer: TimerProtocol) -> None:
         """Log a timer session to the CSV file.
