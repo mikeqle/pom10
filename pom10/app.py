@@ -97,7 +97,8 @@ def truncate_task_name(task_name: str, max_len: int = 20) -> str:
 # Timer display modes: (status, prefix, suffix)
 TIMER_MODES = {
     "paused": ("PAUSED", "", "('p'=resume, 'c'=complete, 'e'=interrupt)"),
-    "overtime": ("OVERTIME", "+", "(press 'e' to end)"),
+    "overtime": ("OVERTIME", "+", "('p'=pause, 'e'=end)"),
+    "overtime_paused": ("PAUSED", "+", "('p'=resume, 'e'=end)"),
     "focus": ("FOCUS", "", "('p'=pause, 'c'=complete, 'e'=interrupt)"),
 }
 
@@ -110,10 +111,10 @@ def get_timer_mode(is_overtime: bool, is_paused: bool) -> str:
         is_paused: Whether the timer is paused.
 
     Returns:
-        Mode key: 'paused', 'overtime', or 'focus'.
+        Mode key: 'paused', 'overtime_paused', 'overtime', or 'focus'.
     """
     if is_paused:
-        return "paused"
+        return "overtime_paused" if is_overtime else "paused"
     if is_overtime:
         return "overtime"
     return "focus"
@@ -255,19 +256,37 @@ def run_overtime_phase(
     timer.complete_pomodoro()
     start_time = time.monotonic()
     last_reminder_at = 0  # Track when we last played reminder sound
+    is_paused = False
+    total_paused_time = 0.0
+    pause_start_time = 0.0
 
     while True:
-        overtime = int(time.monotonic() - start_time)
-        timer.tick_overtime(overtime)
-        display_timer(timer, is_overtime=True)
+        current_time = time.monotonic()
 
-        # Play reminder sound every 15 minutes
-        if overtime > 0 and overtime // OVERTIME_REMINDER_INTERVAL > last_reminder_at // OVERTIME_REMINDER_INTERVAL:
-            last_reminder_at = overtime
-            play_sound(disabled=no_sound)
+        if is_paused:
+            # While paused, don't update overtime
+            display_timer(timer, is_overtime=True, is_paused=True)
+        else:
+            overtime = int(current_time - start_time - total_paused_time)
+            timer.tick_overtime(overtime)
+            display_timer(timer, is_overtime=True, is_paused=False)
+
+            # Play reminder sound every 15 minutes (only when not paused)
+            if overtime > 0 and overtime // OVERTIME_REMINDER_INTERVAL > last_reminder_at // OVERTIME_REMINDER_INTERVAL:
+                last_reminder_at = overtime
+                play_sound(disabled=no_sound)
 
         key = keyboard.get_key(timeout=0.1)
-        if key in ("e", "q"):
+        if key == "p":
+            if is_paused:
+                # Resume - add paused duration to total
+                total_paused_time += current_time - pause_start_time
+                is_paused = False
+            else:
+                # Pause - record when we paused
+                pause_start_time = current_time
+                is_paused = True
+        elif key in ("e", "q"):
             timer.end_gracefully()
             return
 

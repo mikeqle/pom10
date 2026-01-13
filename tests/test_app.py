@@ -1,7 +1,7 @@
 """Tests for the main application."""
 
 import pytest
-from pom10.app import format_time, truncate_task_name, build_timer_line
+from pom10.app import format_time, truncate_task_name, build_timer_line, get_timer_mode
 
 
 class TestFormatTime:
@@ -93,7 +93,8 @@ class TestBuildTimerLine:
         line = build_timer_line("05:30", "my task", is_overtime=True)
         assert "OVERTIME:" in line
         assert "+05:30" in line
-        assert "(press 'e' to end)" in line
+        assert "'p'=pause" in line
+        assert "'e'=end" in line
 
     def test_long_task_name_truncated(self):
         """Should truncate long task names."""
@@ -141,3 +142,38 @@ class TestBuildTimerLine:
         task = "a" * 20
         line = build_timer_line("10:00", task, is_paused=True)
         assert len(line) <= 79
+
+    def test_overtime_paused_mode(self):
+        """Should build overtime paused line."""
+        line = build_timer_line("05:30", "my task", is_overtime=True, is_paused=True)
+        assert "PAUSED:" in line
+        assert "+05:30" in line
+        assert "[my task]" in line
+        assert "('p'=resume" in line
+        assert "'e'=end" in line
+
+    def test_overtime_paused_line_under_79_chars(self):
+        """Overtime paused line should be under 79 characters."""
+        task = "a" * 20
+        line = build_timer_line("99:59", task, is_overtime=True, is_paused=True)
+        assert len(line) <= 79
+
+
+class TestGetTimerMode:
+    """Tests for get_timer_mode function."""
+
+    def test_focus_mode(self):
+        """Should return focus when not overtime and not paused."""
+        assert get_timer_mode(is_overtime=False, is_paused=False) == "focus"
+
+    def test_paused_mode(self):
+        """Should return paused when paused during focus."""
+        assert get_timer_mode(is_overtime=False, is_paused=True) == "paused"
+
+    def test_overtime_mode(self):
+        """Should return overtime when in overtime and not paused."""
+        assert get_timer_mode(is_overtime=True, is_paused=False) == "overtime"
+
+    def test_overtime_paused_mode(self):
+        """Should return overtime_paused when paused during overtime."""
+        assert get_timer_mode(is_overtime=True, is_paused=True) == "overtime_paused"
