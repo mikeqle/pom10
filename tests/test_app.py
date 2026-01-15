@@ -78,8 +78,8 @@ class TestBuildTimerLine:
         line = build_timer_line("10:00", "", is_overtime=False)
         assert "FOCUS:" in line
         assert "10:00" in line
-        assert "'c'=complete" in line
-        assert "'e'=interrupt" in line
+        assert "c=done" in line
+        assert "e=stop" in line
         assert "[" not in line
 
     def test_focus_mode_with_task(self):
@@ -93,8 +93,9 @@ class TestBuildTimerLine:
         line = build_timer_line("05:30", "my task", is_overtime=True)
         assert "OVERTIME:" in line
         assert "+05:30" in line
-        assert "'p'=pause" in line
-        assert "'e'=end" in line
+        assert "p=pause" in line
+        assert "c=done" in line
+        assert "e=stop" in line
 
     def test_long_task_name_truncated(self):
         """Should truncate long task names."""
@@ -130,7 +131,7 @@ class TestBuildTimerLine:
         assert "PAUSED:" in line
         assert "05:30" in line
         assert "[my task]" in line
-        assert "('p'=resume" in line
+        assert "p=resume" in line
 
     def test_paused_mode_no_plus_prefix(self):
         """Paused line should not have + prefix."""
@@ -149,8 +150,9 @@ class TestBuildTimerLine:
         assert "PAUSED:" in line
         assert "+05:30" in line
         assert "[my task]" in line
-        assert "('p'=resume" in line
-        assert "'e'=end" in line
+        assert "p=resume" in line
+        assert "c=done" in line
+        assert "e=stop" in line
 
     def test_overtime_paused_line_under_79_chars(self):
         """Overtime paused line should be under 79 characters."""

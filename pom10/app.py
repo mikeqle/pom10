@@ -96,10 +96,10 @@ def truncate_task_name(task_name: str, max_len: int = 20) -> str:
 
 # Timer display modes: (status, prefix, suffix)
 TIMER_MODES = {
-    "paused": ("PAUSED", "", "('p'=resume, 'c'=complete, 'e'=interrupt)"),
-    "overtime": ("OVERTIME", "+", "('p'=pause, 'e'=end)"),
-    "overtime_paused": ("PAUSED", "+", "('p'=resume, 'e'=end)"),
-    "focus": ("FOCUS", "", "('p'=pause, 'c'=complete, 'e'=interrupt)"),
+    "paused": ("PAUSED", "", "(p=resume c=done e=stop)"),
+    "overtime": ("OVERTIME", "+", "(p=pause c=done e=stop)"),
+    "overtime_paused": ("PAUSED", "+", "(p=resume c=done e=stop)"),
+    "focus": ("FOCUS", "", "(p=pause c=done e=stop)"),
 }
 
 
@@ -184,12 +184,17 @@ def prompt_interrupt_reason() -> str:
         print("Please enter a reason (cannot be empty).")
 
 
-def run_pomodoro_phase(timer: PomodoroTimer, keyboard: KeyboardHandler) -> bool:
+def run_pomodoro_phase(
+    timer: PomodoroTimer,
+    keyboard: KeyboardHandler,
+    no_sound: bool = False,
+) -> bool:
     """Run the pomodoro countdown phase.
 
     Args:
         timer: The timer object.
         keyboard: Keyboard handler for input.
+        no_sound: Whether to disable sound playback.
 
     Returns:
         True if timer reached zero (go to overtime), False otherwise.
@@ -224,6 +229,9 @@ def run_pomodoro_phase(timer: PomodoroTimer, keyboard: KeyboardHandler) -> bool:
         elif key == "c":
             # Complete early - no reason needed
             timer.complete_early()
+            clear_line()
+            if not play_sound(disabled=no_sound):
+                print_alert()
             return False
         elif key == "e":
             # Restore terminal for input
@@ -286,8 +294,18 @@ def run_overtime_phase(
                 # Pause - record when we paused
                 pause_start_time = current_time
                 is_paused = True
-        elif key in ("e", "q"):
+        elif key == "c":
+            # Complete - end gracefully
             timer.end_gracefully()
+            clear_line()
+            if not play_sound(disabled=no_sound):
+                print_alert()
+            return
+        elif key == "e":
+            # Interrupt - restore terminal for input
+            keyboard.__exit__()
+            reason = prompt_interrupt_reason()
+            timer.interrupt_overtime(reason)
             return
 
         time.sleep(0.1)
@@ -330,7 +348,7 @@ def run_app(args: argparse.Namespace) -> int:
 
         with KeyboardHandler() as keyboard:
             # Phase 1: Pomodoro countdown
-            completed = run_pomodoro_phase(timer, keyboard)
+            completed = run_pomodoro_phase(timer, keyboard, no_sound=args.no_sound)
 
             if completed:
                 # Play completion sound

@@ -175,6 +175,23 @@ class PomodoroTimer:
         self._ended_at = datetime.now()
         self._state = TimerState.GRACEFUL_COMPLETE_EARLY
 
+    def interrupt_overtime(self, reason: str) -> None:
+        """Interrupt from overtime with a reason.
+
+        Args:
+            reason: Non-empty reason for interruption.
+
+        Raises:
+            ValueError: If reason is empty.
+        """
+        if not reason.strip():
+            raise ValueError("Interrupt reason cannot be empty")
+        if self._state != TimerState.OVERTIME_RUNNING:
+            raise RuntimeError("Can only interrupt overtime from OVERTIME_RUNNING state")
+        self._interrupt_reason = reason
+        self._ended_at = datetime.now()
+        self._state = TimerState.GRACEFUL_END_EARLY
+
     def end_gracefully(self) -> None:
         """End the session gracefully."""
         self._ended_at = datetime.now()
