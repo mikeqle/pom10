@@ -55,7 +55,7 @@ def play_sound(disabled: bool = False) -> bool:
         # Fall back to system sound
         try:
             subprocess.run(
-                ["afplay", "/System/Library/Sounds/Glass.aiff"],
+                ["afplay", "/System/Library/Sounds/Funk.aiff"],
                 check=True,
                 capture_output=True,
             )
@@ -98,6 +98,53 @@ def play_sound(disabled: bool = False) -> bool:
                 winsound.PlaySound(str(sound_file), winsound.SND_FILENAME)
             else:
                 winsound.Beep(1000, 500)  # 1000Hz for 500ms
+            return True
+        except (ImportError, RuntimeError):
+            pass
+
+    return False
+
+
+def play_simple_notification(disabled: bool = False) -> bool:
+    """Play a simple notification sound (for rest timer).
+
+    Args:
+        disabled: If True, skip sound playback.
+
+    Returns:
+        True if sound was played successfully, False otherwise.
+    """
+    if disabled:
+        return False
+
+    # Try platform-specific simple notification sounds
+    if sys.platform == "darwin":  # macOS
+        try:
+            subprocess.run(
+                ["afplay", "/System/Library/Sounds/Funk.aiff"],
+                check=True,
+                capture_output=True,
+            )
+            return True
+        except (subprocess.CalledProcessError, FileNotFoundError):
+            pass
+
+    elif sys.platform.startswith("linux"):
+        # Try a simple beep sound
+        try:
+            subprocess.run(
+                ["paplay", "/usr/share/sounds/freedesktop/stereo/complete.oga"],
+                check=True,
+                capture_output=True,
+            )
+            return True
+        except (subprocess.CalledProcessError, FileNotFoundError):
+            pass
+
+    elif sys.platform == "win32":
+        try:
+            import winsound
+            winsound.Beep(800, 300)  # 800Hz for 300ms
             return True
         except (ImportError, RuntimeError):
             pass

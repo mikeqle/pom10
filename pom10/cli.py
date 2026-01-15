@@ -65,18 +65,32 @@ def parse_args(args: list[str] | None = None) -> argparse.Namespace:
         help="Show session stats. Options: today, yesterday, week, all. Default: today.",
     )
 
+    parser.add_argument(
+        "-r",
+        "--rest",
+        type=float,
+        nargs="?",
+        const=5,
+        metavar="<minutes>",
+        help="Start a rest timer. Default: 5 minutes.",
+    )
+
     parsed = parser.parse_args(args)
 
-    # Validate time > 0 (only if not showing stats)
-    if parsed.stats is None and parsed.time <= 0:
+    # Validate time > 0 (only if not showing stats or rest mode)
+    if parsed.stats is None and parsed.rest is None and parsed.time <= 0:
         parser.error("Time must be greater than 0.")
+
+    # Validate rest time > 0 if rest mode is active
+    if parsed.rest is not None and parsed.rest <= 0:
+        parser.error("Rest time must be greater than 0.")
 
     return parsed
 
 
 def main():
     """Main entry point for the CLI."""
-    from pom10.app import run_app
+    from pom10.app import run_app, run_rest_timer
     from pom10.stats import print_stats, TimeFilter
 
     args = parse_args()
@@ -91,6 +105,11 @@ def main():
         }
         print_stats(args.csv, filter_map[args.stats])
         sys.exit(0)
+
+    # If rest flag is set, run rest timer and exit
+    if args.rest is not None:
+        exit_code = run_rest_timer(args.rest, no_sound=args.no_sound)
+        sys.exit(exit_code)
 
     exit_code = run_app(args)
     sys.exit(exit_code)

@@ -10,7 +10,7 @@ import tty
 from typing import Callable
 
 from pom10.csv_logger import CSVLogger
-from pom10.sound import play_sound, print_alert
+from pom10.sound import play_sound, play_simple_notification, print_alert
 from pom10.timer import PomodoroTimer, TimerState
 
 
@@ -309,6 +309,65 @@ def run_overtime_phase(
             return
 
         time.sleep(0.1)
+
+
+def run_rest_timer(duration_minutes: float, no_sound: bool = False) -> int:
+    """Run a simple rest timer.
+
+    Args:
+        duration_minutes: Duration of rest timer in minutes.
+        no_sound: Whether to disable sound playback.
+
+    Returns:
+        Exit code.
+    """
+    duration_seconds = int(duration_minutes * 60)
+    ungraceful_exit = False
+
+    def handle_sigint(signum, frame):
+        """Handle Ctrl+C."""
+        nonlocal ungraceful_exit
+        ungraceful_exit = True
+        print()  # New line after ^C
+        sys.exit(EXIT_SIGINT)
+
+    # Set up signal handler
+    old_handler = signal.signal(signal.SIGINT, handle_sigint)
+
+    try:
+        print(f"Rest timer: {duration_minutes} minute break started")
+        print()
+
+        start_time = time.monotonic()
+
+        while True:
+            current_time = time.monotonic()
+            elapsed = int(current_time - start_time)
+            remaining = duration_seconds - elapsed
+
+            if remaining <= 0:
+                # Timer complete
+                clear_line()
+                print("\rRest complete!")
+                if not play_simple_notification(disabled=no_sound):
+                    print_alert()
+                return EXIT_SUCCESS
+
+            # Display remaining time
+            time_str = format_time(remaining)
+            line = f"REST: {time_str}"
+            sys.stdout.write(f"\r{line:<79}")
+            sys.stdout.flush()
+
+            time.sleep(0.1)
+
+    except KeyboardInterrupt:
+        print()
+        return EXIT_SIGINT
+
+    finally:
+        # Restore signal handler
+        signal.signal(signal.SIGINT, old_handler)
 
 
 def run_app(args: argparse.Namespace) -> int:
