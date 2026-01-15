@@ -171,26 +171,27 @@ def format_report(sessions: list[dict], time_filter: TimeFilter) -> str:
         return "\n".join(lines)
 
     # Session table
-    lines.append(f"{'Task':<30} {'Duration':<12} {'Status':<12} {'Note'}")
-    lines.append("─" * 75)
+    lines.append(f"{'Start':<17} {'Task':<35} {'Duration':<12} {'Status':<12} {'Note'}")
+    lines.append("─" * 90)
 
-    for s in sorted(sessions, key=lambda x: x["started_at"], reverse=True):
+    for s in sorted(sessions, key=lambda x: x["started_at"]):
+        start_time = s["started_at"].strftime("%m/%d %H:%M")
         task = s["task_name"] or "(no name)"
-        if len(task) > 28:
-            task = task[:25] + "..."
+        if len(task) > 33:
+            task = task[:30] + "..."
 
         duration = format_duration(s["elapsed_seconds"])
         status = s["status"]
         note = s["interrupt_reason"] or ""
-        if len(note) > 20:
-            note = note[:17] + "..."
+        if len(note) > 12:
+            note = note[:9] + "..."
 
-        lines.append(f"{task:<30} {duration:<12} {status:<12} {note}")
+        lines.append(f"{start_time:<17} {task:<35} {duration:<12} {status:<12} {note}")
 
     # Stats
     stats = calculate_stats(sessions)
     lines.append("")
-    lines.append("─" * 75)
+    lines.append("─" * 90)
     lines.append("")
     lines.append("Summary:")
     lines.append(f"  Sessions:    {stats['total_sessions']} ({stats['completed']} completed, {stats['interrupted']} interrupted)")
