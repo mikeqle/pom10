@@ -55,6 +55,13 @@ def parse_args(args: list[str] | None = None) -> argparse.Namespace:
     )
 
     parser.add_argument(
+        "-R",
+        "--no-reminder",
+        action="store_true",
+        help="Disable periodic reminder sounds during focus and pause.",
+    )
+
+    parser.add_argument(
         "-s",
         "--stats",
         type=str,

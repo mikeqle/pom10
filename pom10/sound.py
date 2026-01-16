@@ -152,6 +152,33 @@ def play_simple_notification(disabled: bool = False) -> bool:
     return False
 
 
+def play_system_sound(sound_path: str, disabled: bool = False) -> bool:
+    """Play a system sound file.
+
+    Args:
+        sound_path: Path to the sound file.
+        disabled: If True, skip sound playback.
+
+    Returns:
+        True if sound was played successfully, False otherwise.
+    """
+    if disabled:
+        return False
+
+    if sys.platform == "darwin":  # macOS
+        try:
+            subprocess.run(
+                ["afplay", sound_path],
+                check=True,
+                capture_output=True,
+            )
+            return True
+        except (subprocess.CalledProcessError, FileNotFoundError):
+            pass
+
+    return False
+
+
 def print_alert() -> None:
     """Print a visible alert as fallback when sound is unavailable."""
     print("\n*** DONE ***\n")

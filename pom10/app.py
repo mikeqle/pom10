@@ -10,7 +10,7 @@ import tty
 from typing import Callable
 
 from pom10.csv_logger import CSVLogger
-from pom10.sound import play_sound, play_simple_notification, print_alert
+from pom10.sound import play_sound, play_simple_notification, play_system_sound, print_alert
 from pom10.timer import PomodoroTimer, TimerState
 
 
@@ -18,6 +18,12 @@ from pom10.timer import PomodoroTimer, TimerState
 EXIT_SUCCESS = 0
 EXIT_INVALID_ARGS = 2
 EXIT_SIGINT = 130
+
+# Sound paths
+FOCUS_SOUND = "/System/Library/Sounds/Hero.aiff"
+PAUSE_SOUND = "/System/Library/Sounds/Sosumi.aiff"
+FOCUS_REMINDER_INTERVAL = 120  # 2 minutes in seconds
+PAUSE_REMINDER_INTERVAL = 120  # 2 minutes in seconds
 
 
 class KeyboardHandler:
@@ -188,6 +194,7 @@ def run_pomodoro_phase(
     timer: PomodoroTimer,
     keyboard: KeyboardHandler,
     no_sound: bool = False,
+    no_reminder: bool = False,
 ) -> bool:
     """Run the pomodoro countdown phase.
 
@@ -195,6 +202,7 @@ def run_pomodoro_phase(
         timer: The timer object.
         keyboard: Keyboard handler for input.
         no_sound: Whether to disable sound playback.
+        no_reminder: Whether to disable periodic reminder sounds.
 
     Returns:
         True if timer reached zero (go to overtime), False otherwise.
@@ -203,6 +211,13 @@ def run_pomodoro_phase(
     is_paused = False
     total_paused_time = 0.0
     pause_start_time = 0.0
+    next_pause_reminder_at = 0.0  # When to play next pause reminder
+    next_focus_reminder_at = 0.0  # When to play next focus reminder
+
+    # Play focus sound at start
+    play_system_sound(FOCUS_SOUND, disabled=no_sound)
+    # Schedule first focus reminder
+    next_focus_reminder_at = time.monotonic() + FOCUS_REMINDER_INTERVAL
 
     while timer.remaining_seconds > 0:
         current_time = time.monotonic()
@@ -210,11 +225,21 @@ def run_pomodoro_phase(
         if is_paused:
             # While paused, don't update elapsed time
             display_timer(timer, is_overtime=False, is_paused=True)
+
+            # Play reminder sound every 2 minutes while paused
+            if not no_reminder and current_time >= next_pause_reminder_at:
+                play_system_sound(PAUSE_SOUND, disabled=no_sound)
+                next_pause_reminder_at = current_time + PAUSE_REMINDER_INTERVAL
         else:
             # Calculate elapsed excluding paused time
             elapsed = int(current_time - start_time - total_paused_time)
             timer.tick(elapsed)
             display_timer(timer, is_overtime=False, is_paused=False)
+
+            # Play focus reminder sound every 2 minutes while focused
+            if not no_reminder and current_time >= next_focus_reminder_at:
+                play_system_sound(FOCUS_SOUND, disabled=no_sound)
+                next_focus_reminder_at = current_time + FOCUS_REMINDER_INTERVAL
 
         key = keyboard.get_key(timeout=0.1)
         if key == "p":
@@ -222,10 +247,16 @@ def run_pomodoro_phase(
                 # Resume - add paused duration to total
                 total_paused_time += current_time - pause_start_time
                 is_paused = False
+                # Play focus sound when resuming
+                play_system_sound(FOCUS_SOUND, disabled=no_sound)
+                # Schedule next focus reminder
+                next_focus_reminder_at = current_time + FOCUS_REMINDER_INTERVAL
             else:
                 # Pause - record when we paused
                 pause_start_time = current_time
                 is_paused = True
+                # Schedule first pause reminder for 2 minutes from now
+                next_pause_reminder_at = current_time + PAUSE_REMINDER_INTERVAL
         elif key == "c":
             # Complete early - no reason needed
             timer.complete_early()
@@ -407,7 +438,7 @@ def run_app(args: argparse.Namespace) -> int:
 
         with KeyboardHandler() as keyboard:
             # Phase 1: Pomodoro countdown
-            completed = run_pomodoro_phase(timer, keyboard, no_sound=args.no_sound)
+            completed = run_pomodoro_phase(timer, keyboard, no_sound=args.no_sound, no_reminder=args.no_reminder)
 
             if completed:
                 # Play completion sound
